@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" type="image/jpg" href="ima.jpg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My heart</title>
+    <style>
+        body { margin: 0; background-color: #020202; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; }
+        #overlay {
+            position: absolute; top: 20px; left: 20px;
+            color: #660000; letter-spacing: 2px; font-size: 14px;
+            border-left: 2px solid #660000; padding-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="overlay">for my carrot</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const scene = new THREE.Scene();
+        // Neblina cuadrícula
+        scene.fog = new THREE.Fog(0x000000, 1, 15);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(5, 3, 5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // Iluminación
+        const mainLight = new THREE.SpotLight(0xffffff, 50);
+        mainLight.position.set(5, 5, 5);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+
+        const rimLight = new THREE.PointLight(0xff0000, 20); 
+        rimLight.position.set(-5, 2, -5);
+        scene.add(rimLight);
+
+        const topLight = new THREE.RectAreaLight(0xffffff, 5, 10, 10);
+        topLight.position.set(0, 10, 0);
+        topLight.lookAt(0,0,0);
+        scene.add(topLight);
+
+        // Cuadricula 
+        const grid = new THREE.GridHelper(20, 40, 0xff0000, 0x111111);
+        grid.position.y = -1.5;
+        scene.add(grid);
+
+        // Corazón
+        const vertices = [];
+        const res = 75; 
+        function heartEq(x, y, z) {
+            const x2 = x*x, y2 = y*y, z2 = z*z;
+            return Math.pow(x2 + (9/4)*y2 + z2 - 1, 3) - x2*Math.pow(z,3) - (9/80)*y2*Math.pow(z,3);
+        }
+
+        for (let x = -1.3; x <= 1.3; x += 0.022) {
+            for (let y = -1.3; y <= 1.3; y += 0.022) {
+                for (let z = -1.3; z <= 1.3; z += 0.022) {
+                    const val = heartEq(x, y, z);
+                    if (val < 0 && val > -0.05) {
+                        vertices.push(x, z + 0.5, y);
+                    }
+                }
+            }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+
+        // Puntos pequeños
+        const material = new THREE.PointsMaterial({ 
+            color: 0xff0000, 
+            size: 0.035, 
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.9
+        });
+
+        const heart = new THREE.Points(geometry, material);
+        scene.add(heart);
+
+        // Animación
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.5;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Flotación
+            heart.position.y = Math.sin(Date.now() * 0.001) * 0.1;
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
